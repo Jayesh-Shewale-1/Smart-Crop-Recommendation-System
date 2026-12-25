@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ app_title }}{% endblock %} | {{ site_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('home') }}" class="brand" aria-label="AgriSense AI Home">
+        <span class="brand-mark" aria-hidden="true">🌿</span>
+        <span>
+          {{ site_name }}
+          <span class="brand-sub">Smart Crop Recommendation</span>
+        </span>
+      </a>
+
+      <button
+        id="navToggle"
+        class="nav-toggle"
+        type="button"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+
+      <nav aria-label="Main navigation">
+        <ul id="navLinks" class="nav-links">
+          <li><a href="{{ url_for('home') }}" class="{% if active_endpoint == 'home' %}active{% endif %}">Home</a></li>
+          <li><a href="{{ url_for('recommend') }}" class="{% if active_endpoint == 'recommend' %}active{% endif %}">Recommend</a></li>
+          <li><a href="{{ url_for('performance') }}" class="{% if active_endpoint == 'performance' %}active{% endif %}">Performance</a></li>
+          <li><a href="{{ url_for('crops') }}" class="{% if active_endpoint == 'crops' %}active{% endif %}">Crops</a></li>
+          <li><a href="{{ url_for('about') }}" class="{% if active_endpoint == 'about' %}active{% endif %}">About</a></li>
+          <li><a href="{{ url_for('contact') }}" class="{% if active_endpoint == 'contact' %}active{% endif %}">Contact</a></li>
+          <li class="nav-cta">
+            <a href="{{ url_for('recommend') }}" class="btn btn-primary btn-sm">Start Prediction</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container flash-container" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ message }}</span>
+              <button class="alert-close" type="button" aria-label="Dismiss notification">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>🌿 {{ site_name }} — Smart Crop Recommendation</h4>
+          <p>
+            A 100% software-based Machine Learning web application that recommends
+            suitable crops using soil nutrient (N, P, K, pH) and weather parameters
+            (Temperature, Humidity, Rainfall). No sensors or external hardware required.
+          </p>
+        </div>
+
+        <div>
+          <h4>Navigation</h4>
+          <ul>
+            <li><a href="{{ url_for('home') }}">Home</a></li>
+            <li><a href="{{ url_for('recommend') }}">Crop Recommendation</a></li>
+            <li><a href="{{ url_for('performance') }}">Model Performance</a></li>
+            <li><a href="{{ url_for('crops') }}">Crop Information</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Project</h4>
+          <ul>
+            <li><a href="{{ url_for('about') }}">About &amp; Methodology</a></li>
+            <li><a href="{{ url_for('contact') }}">Contact &amp; Feedback</a></li>
+            <li><a href="{{ url_for('health') }}">System Health API</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Active ML Model</h4>
+          {% if best_model_summary %}
+            <p class="mb-1"><strong>{{ best_model_summary.name }}</strong></p>
+            <p class="mb-1">Test Accuracy: {{ "%.2f"|format(best_model_summary.accuracy_pct) }}%</p>
+            <p class="mb-0">5-Fold CV: {{ "%.2f"|format(best_model_summary.cv_mean_pct) }}%</p>
+          {% else %}
+            <p class="mb-0">Run <code>python train_model.py</code> to train and activate the model.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 Smart Crop Recommendation System &bull; All Rights Reserved : Jayesh Shewale</span>
+        <span>Built with Python, Flask, Scikit-learn, Pandas, Matplotlib, Seaborn &amp; SQLite</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

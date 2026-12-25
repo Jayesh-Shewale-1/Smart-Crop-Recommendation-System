@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Model Performance — Smart Crop Recommendation System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="eyebrow">Evaluation &amp; Diagnostics</span>
+    <h1>Machine Learning Model Performance</h1>
+    <p>
+      Real, reproducible metrics comparing Random Forest, Decision Tree, K-Nearest Neighbors,
+      and Support Vector Machine on a stratified train-test split with 5-fold cross-validation.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {% if not metrics %}
+      <div class="card text-center" style="padding:3rem;">
+        <h2>Metrics Not Generated Yet</h2>
+        <p>Run <code>python train_model.py</code> from the project root to train all four classifiers, save the best model, and generate evaluation charts.</p>
+      </div>
+    {% else %}
+      <!-- Best Model Highlight Banner -->
+      <div class="best-banner">
+        <div>
+          <span class="badge badge-gold mb-1">★ Best Performing Model</span>
+          <h2>{{ metrics.best_model.name }}</h2>
+          <p>
+            Selected by 5-fold stratified cross-validation performance on the training split
+            and deployed via Joblib (<code>models/best_crop_model.pkl</code>).
+          </p>
+        </div>
+        <div class="best-metrics-pills">
+          <div class="best-metric-pill">
+            <span>Test Accuracy</span>
+            <strong>{{ "%.2f"|format(metrics.best_model.accuracy_pct) }}%</strong>
+          </div>
+          <div class="best-metric-pill">
+            <span>Precision (W)</span>
+            <strong>{{ "%.2f"|format(metrics.best_model.precision_weighted_pct) }}%</strong>
+          </div>
+          <div class="best-metric-pill">
+            <span>Recall (W)</span>
+            <strong>{{ "%.2f"|format(metrics.best_model.recall_weighted_pct) }}%</strong>
+          </div>
+          <div class="best-metric-pill">
+            <span>F1-Score (W)</span>
+            <strong>{{ "%.2f"|format(metrics.best_model.f1_weighted_pct) }}%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dataset Split KPIs -->
+      <div class="grid-4 mb-3">
+        <div class="card kpi-card">
+          <span class="kpi-label">Total Samples</span>
+          <span class="kpi-value">{{ metrics.total_samples }}</span>
+          <span class="kpi-note">{{ metrics.dataset_file }}</span>
+        </div>
+        <div class="card kpi-card earth">
+          <span class="kpi-label">Train / Test Split</span>
+          <span class="kpi-value">{{ metrics.train_samples }} / {{ metrics.test_samples }}</span>
+          <span class="kpi-note">80% / 20% Stratified</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Crop Classes</span>
+          <span class="kpi-value">{{ metrics.num_crops }}</span>
+          <span class="kpi-note">Balanced (100 samples/crop)</span>
+        </div>
+        <div class="card kpi-card earth">
+          <span class="kpi-label">Last Trained</span>
+          <span class="kpi-value" style="font-size:1.2rem;padding-top:0.4rem;">{{ metrics.trained_at }}</span>
+          <span class="kpi-note">Seed: <code>random_state=42</code></span>
+        </div>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="mb-3">
+        <h2 style="font-size:1.45rem;">Algorithm Comparison Leaderboard</h2>
+        <p class="section-subtitle" style="font-size:0.93rem;">
+          All scores are computed dynamically during training — no hardcoded values. KNN and SVM use a
+          <code>StandardScaler</code> inside a Scikit-learn <code>Pipeline</code> to avoid data leakage.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Algorithm</th>
+                <th>Scaling</th>
+                <th>Accuracy</th>
+                <th>Precision (W)</th>
+                <th>Recall (W)</th>
+                <th>F1-Score (W)</th>
+                <th>5-Fold CV Mean ± Std</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in metrics.models %}
+                <tr class="{% if m.name == metrics.best_model.name %}best-row{% endif %}">
+                  <td>#{{ loop.index }}</td>
+                  <td>
+                    {{ m.name }}
+                    {% if m.name == metrics.best_model.name %}
+                      <span class="badge badge-gold" style="margin-left:0.4rem;">Selected</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if m.uses_scaler %}
+                      <span class="badge badge-green">StandardScaler</span>
+                    {% else %}
+                      <span class="badge badge-earth">Not Needed</span>
+                    {% endif %}
+                  </td>
+                  <td><strong>{{ "%.2f"|format(m.accuracy_pct) }}%</strong></td>
+                  <td>{{ "%.2f"|format(m.precision_weighted_pct) }}%</td>
+                  <td>{{ "%.2f"|format(m.recall_weighted_pct) }}%</td>
+                  <td>{{ "%.2f"|format(m.f1_weighted_pct) }}%</td>
+                  <td>{{ "%.2f"|format(m.cv_mean_pct) }}% ± {{ "%.2f"|format(m.cv_std_pct) }}%</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid-2 mt-4">
+        <div class="card chart-card">
+          <h3 style="font-size:1.15rem;">Accuracy, Precision, Recall &amp; F1-Score</h3>
+          <p style="font-size:0.86rem;color:var(--ink-500);">
+            Grouped comparison of all four models on the held-out {{ metrics.test_samples }}-sample test set.
+          </p>
+          <img
+            src="{{ url_for('static', filename='images/model_accuracy_comparison.png') }}"
+            alt="Grouped bar chart comparing accuracy, precision, recall, and F1 score across all four ML models"
+          />
+        </div>
+
+        <div class="card chart-card">
+          <h3 style="font-size:1.15rem;">5-Fold Stratified Cross-Validation</h3>
+          <p style="font-size:0.86rem;color:var(--ink-500);">
+            Measures how consistently each model generalizes across five rotating folds of the training data.
+          </p>
+          <img
+            src="{{ url_for('static', filename='images/cv_comparison.png') }}"
+            alt="5-fold cross-validation accuracy chart with error bars"
+          />
+        </div>
+      </div>
+
+      <div class="grid-2 mt-3">
+        <div class="card chart-card">
+          <h3 style="font-size:1.15rem;">Confusion Matrix — {{ metrics.best_model.name }}</h3>
+          <p style="font-size:0.86rem;color:var(--ink-500);">
+            Diagonal cells indicate correct test classifications; off-diagonal cells reveal any misclassified crop pairs.
+          </p>
+          <img
+            src="{{ url_for('static', filename='images/confusion_matrix_best.png') }}"
+            alt="Confusion matrix heatmap for the best performing model"
+          />
+        </div>
+
+        <div class="card chart-card">
+          <h3 style="font-size:1.15rem;">Feature Importance (Random Forest)</h3>
+          <p style="font-size:0.86rem;color:var(--ink-500);">
+            Shows which soil and weather parameters contribute most strongly to distinguishing crop suitability.
+          </p>
+          <img
+            src="{{ url_for('static', filename='images/feature_importance.png') }}"
+            alt="Horizontal bar chart of Random Forest feature importances"
+          />
+        </div>
+      </div>
+
+      <!-- Academic Interpretation Note -->
+      <div class="card mt-4" style="background:var(--green-50);border-color:var(--green-200);">
+        <h3 style="font-size:1.08rem;">Academic Note on High Validation Accuracy</h3>
+        <p class="mb-0" style="font-size:0.92rem;">
+          The standard Kaggle <code>Crop_recommendation.csv</code> benchmark contains clean, well-separated
+          numerical clusters per crop class (100 samples each), which is why ensemble and margin-based
+          classifiers typically achieve very high accuracy (&gt;97%). In real field deployments, noisy soil
+          readings, microclimates, and overlapping agro-ecological zones lower accuracy — making field validation
+          and agricultural expert review essential before planting.
+        </p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

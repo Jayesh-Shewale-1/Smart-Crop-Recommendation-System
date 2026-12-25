@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Crop Information — Smart Crop Recommendation System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="eyebrow">Agronomic Knowledge Base</span>
+    <h1>Supported Crop Guide</h1>
+    <p>
+      Browse all {{ crops|length }} crops strictly supported by our trained dataset, complete
+      with descriptions, growing seasons, farming tips, and empirical soil/weather ranges.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <!-- Filter & Search Controls -->
+    <div class="filter-bar">
+      <input
+        id="cropSearch"
+        type="search"
+        class="form-control search-input"
+        placeholder="Search crops by name, category, or season…"
+        aria-label="Search supported crops"
+      />
+
+      <div class="filter-pills" role="group" aria-label="Filter crops by category">
+        <button type="button" class="filter-btn active" data-category="all">All ({{ crops|length }})</button>
+        {% for cat in categories %}
+          <button type="button" class="filter-btn" data-category="{{ cat }}">{{ cat }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Supported Crops Notice -->
+    <div class="alert alert-info mb-3" style="font-size:0.89rem;">
+      <span>
+        <strong>Dataset Scope:</strong> Only crops present in <code>Crop_recommendation.csv</code>
+        ({{ crops|length }} crops) are listed and predicted. Crops such as wheat, sugarcane, or soybean
+        are excluded because they are not included in this training dataset — adding verified labeled rows
+        and re-running <code>python train_model.py</code> would be required to support them.
+      </span>
+    </div>
+
+    <!-- Crop Cards Grid -->
+    <div class="grid-3">
+      {% for crop in crops %}
+        <article
+          class="card card-hover crop-card"
+          data-name="{{ crop.display_name }}"
+          data-category="{{ crop.category }}"
+          data-season="{{ crop.season }}"
+        >
+          <div class="crop-card-head">
+            <div class="crop-avatar" aria-hidden="true">{{ crop.emoji }}</div>
+            <div>
+              <h2 class="mb-0" style="font-size:1.22rem;">{{ crop.display_name }}</h2>
+              <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.2rem;">
+                <span class="badge badge-green">{{ crop.category }}</span>
+                <span class="badge badge-earth">{{ crop.water_need }} Water</span>
+              </div>
+            </div>
+          </div>
+
+          <p style="font-size:0.9rem;margin-bottom:0.7rem;">{{ crop.description }}</p>
+
+          <p style="font-size:0.83rem;margin-bottom:0.3rem;">
+            <strong>Season:</strong> {{ crop.season }}
+          </p>
+          <p style="font-size:0.83rem;margin-bottom:0.3rem;">
+            <strong>Soil:</strong> {{ crop.soil_type }}
+          </p>
+          <p style="font-size:0.83rem;margin-bottom:0.4rem;">
+            <strong>Cycle:</strong> {{ crop.growth_duration }}
+          </p>
+
+          {% if crop.ranges %}
+            <div class="crop-range-grid" aria-label="Dataset observed ranges for {{ crop.display_name }}">
+              <div class="crop-range-item">
+                <strong>N: {{ "%.0f"|format(crop.ranges.N.min) }}–{{ "%.0f"|format(crop.ranges.N.max) }}</strong>
+                <span>Avg {{ "%.1f"|format(crop.ranges.N.mean) }} kg/ha</span>
+              </div>
+              <div class="crop-range-item">
+                <strong>P: {{ "%.0f"|format(crop.ranges.P.min) }}–{{ "%.0f"|format(crop.ranges.P.max) }}</strong>
+                <span>Avg {{ "%.1f"|format(crop.ranges.P.mean) }} kg/ha</span>
+              </div>
+              <div class="crop-range-item">
+                <strong>K: {{ "%.0f"|format(crop.ranges.K.min) }}–{{ "%.0f"|format(crop.ranges.K.max) }}</strong>
+                <span>Avg {{ "%.1f"|format(crop.ranges.K.mean) }} kg/ha</span>
+              </div>
+              <div class="crop-range-item">
+                <strong>pH: {{ "%.1f"|format(crop.ranges.ph.min) }}–{{ "%.1f"|format(crop.ranges.ph.max) }}</strong>
+                <span>Avg {{ "%.2f"|format(crop.ranges.ph.mean) }}</span>
+              </div>
+              <div class="crop-range-item">
+                <strong>Temp: {{ "%.1f"|format(crop.ranges.temperature.min) }}–{{ "%.1f"|format(crop.ranges.temperature.max) }}°C</strong>
+                <span>Avg {{ "%.1f"|format(crop.ranges.temperature.mean) }}°C</span>
+              </div>
+              <div class="crop-range-item">
+                <strong>Rain: {{ "%.0f"|format(crop.ranges.rainfall.min) }}–{{ "%.0f"|format(crop.ranges.rainfall.max) }} mm</strong>
+                <span>Humidity avg {{ "%.0f"|format(crop.ranges.humidity.mean) }}%</span>
+              </div>
+            </div>
+          {% endif %}
+
+          <details style="font-size:0.84rem;">
+            <summary style="cursor:pointer;font-weight:700;color:var(--green-800);margin-bottom:0.4rem;">
+              Growing Considerations
+            </summary>
+            <ul style="margin:0.35rem 0 0;padding-left:1.15rem;color:var(--ink-700);display:grid;gap:0.3rem;">
+              {% for tip in crop.considerations %}
+                <li>{{ tip }}</li>
+              {% endfor %}
+            </ul>
+          </details>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div id="cropEmptyState" class="card text-center hidden mt-3" style="padding:2.5rem;">
+      <h3>No Matching Crops Found</h3>
+      <p class="mb-0">Try clearing your search term or selecting a different category filter.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

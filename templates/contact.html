@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Contact — Smart Crop Recommendation System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="eyebrow">Get In Touch</span>
+    <h1>Contact &amp; Feedback</h1>
+    <p>
+      Questions about the Machine Learning pipeline, dataset extensions, or academic demo?
+      Send a message — all submissions are validated and persisted securely in SQLite.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="recommend-layout">
+      <!-- Contact Form -->
+      <div class="card">
+        <h2 style="font-size:1.4rem;">Send a Message</h2>
+        <p class="section-subtitle" style="font-size:0.92rem;">
+          Share feedback, report a bug, or suggest new features for future versions of the system.
+        </p>
+
+        <form id="contactForm" method="POST" action="{{ url_for('contact') }}" novalidate>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="contact-name">Full Name</label>
+              <input
+                id="contact-name"
+                name="name"
+                type="text"
+                class="form-control {% if errors.get('name') %}is-invalid{% endif %}"
+                placeholder="Enter your name"
+                value="{{ form_data.name }}"
+                required
+              />
+              <span class="form-error" id="err-name">{{ errors.get('name', '') }}</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="contact-email">Email Address</label>
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                class="form-control {% if errors.get('email') %}is-invalid{% endif %}"
+                placeholder="you@example.com"
+                value="{{ form_data.email }}"
+                required
+              />
+              <span class="form-error" id="err-email">{{ errors.get('email', '') }}</span>
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="contact-subject">Subject</label>
+              <input
+                id="contact-subject"
+                name="subject"
+                type="text"
+                class="form-control {% if errors.get('subject') %}is-invalid{% endif %}"
+                placeholder="e.g., Dataset suggestion or viva inquiry"
+                value="{{ form_data.subject }}"
+                required
+              />
+              <span class="form-error" id="err-subject">{{ errors.get('subject', '') }}</span>
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="contact-message">Message</label>
+              <textarea
+                id="contact-message"
+                name="message"
+                rows="5"
+                class="form-control {% if errors.get('message') %}is-invalid{% endif %}"
+                placeholder="Write your message here (at least 10 characters)…"
+                required
+              >{{ form_data.message }}</textarea>
+              <span class="form-error" id="err-message">{{ errors.get('message', '') }}</span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Send Message →</button>
+            <button type="reset" class="btn btn-secondary">Clear</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Info Sidebar -->
+      <div style="display:grid;gap:1.25rem;">
+        <div class="card">
+          <div class="icon-box">🎓</div>
+          <h3>Academic Project Information</h3>
+          <p style="font-size:0.92rem;margin-bottom:0.65rem;">
+            <strong>Project:</strong> Smart Crop Recommendation System Using Machine Learning
+          </p>
+          <p style="font-size:0.92rem;margin-bottom:0.65rem;">
+            <strong>Domain:</strong> B.Tech Artificial Intelligence &amp; Machine Learning
+          </p>
+          <p style="font-size:0.92rem;margin-bottom:0;">
+            <strong>Architecture:</strong> Fully software-based Python Flask + Scikit-learn + SQLite
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="icon-box icon-box-earth">💡</div>
+          <h3>Useful Links</h3>
+          <ul class="check-list" style="margin-top:0.5rem;">
+            <li><span class="check-dot">→</span><a href="{{ url_for('recommend') }}">Test a soil sample on the Prediction Studio</a></li>
+            <li><span class="check-dot">→</span><a href="{{ url_for('performance') }}">Inspect Confusion Matrix &amp; Model Comparison</a></li>
+            <li><span class="check-dot">→</span><a href="{{ url_for('crops') }}">Browse empirical ranges for all supported crops</a></li>
+            <li><span class="check-dot">→</span><a href="{{ url_for('about') }}">Review Viva Q&amp;A and ML pipeline methodology</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}About Project — Smart Crop Recommendation System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="eyebrow">Academic Project Overview</span>
+    <h1>About This Project</h1>
+    <p>
+      Objective, software-only architecture, Machine Learning methodology, algorithms compared,
+      and viva preparation guide for the B.Tech Artificial Intelligence &amp; Machine Learning project.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <!-- Objective Split -->
+    <div class="split-grid mb-3">
+      <div>
+        <span class="eyebrow">Project Objective</span>
+        <h2 class="section-title">Accessible AI for Smarter Crop Selection</h2>
+        <p>
+          Farmers often rely solely on intuition or historical habit when deciding which crop to sow.
+          The <strong>Smart Crop Recommendation System</strong> applies supervised multi-class
+          classification to seven measurable soil and weather attributes to suggest the most suitable
+          crop supported by historical training data.
+        </p>
+        <p class="mb-0">
+          By keeping the system <strong>100% software-based</strong>, anyone with a web browser and a
+          standard soil report can run accurate, logged predictions without purchasing microcontrollers,
+          sensors, Arduino boards, or Raspberry Pi hardware.
+        </p>
+      </div>
+      <div class="feature-photo">
+        <img
+          src="{{ url_for('static', filename='images/soil-seedlings.jpg') }}"
+          alt="Fresh green seedlings representing data-driven sustainable farming"
+        />
+      </div>
+    </div>
+
+    <!-- Technology Stack -->
+    <div class="mt-4">
+      <div class="section-header">
+        <span class="eyebrow eyebrow-earth">Technology Stack</span>
+        <h2 class="section-title">Tools &amp; Libraries Used</h2>
+      </div>
+      <div class="grid-4">
+        <div class="card card-hover">
+          <div class="icon-box">🎨</div>
+          <h3>Frontend</h3>
+          <p class="mb-0" style="font-size:0.9rem;">Semantic HTML5, responsive CSS3 design system, and vanilla JavaScript validation &amp; interactivity.</p>
+        </div>
+        <div class="card card-hover">
+          <div class="icon-box icon-box-earth">⚙️</div>
+          <h3>Backend</h3>
+          <p class="mb-0" style="font-size:0.9rem;">Python 3 &amp; Flask with clean Jinja2 templates, REST JSON API, and Joblib model caching.</p>
+        </div>
+        <div class="card card-hover">
+          <div class="icon-box">📊</div>
+          <h3>ML &amp; Data</h3>
+          <p class="mb-0" style="font-size:0.9rem;">Scikit-learn, Pandas, NumPy, Matplotlib, and Seaborn for training, CV evaluation, and charts.</p>
+        </div>
+        <div class="card card-hover">
+          <div class="icon-box icon-box-earth">🗄️</div>
+          <h3>Database</h3>
+          <p class="mb-0" style="font-size:0.9rem;">SQLite storing prediction history, all 7 input features, confidence scores, and contact messages.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ML Algorithms -->
+    <div class="mt-4">
+      <div class="section-header">
+        <span class="eyebrow">Algorithms Evaluated</span>
+        <h2 class="section-title">Four Supervised Classification Models</h2>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>1. Random Forest Classifier</h3>
+          <p class="mb-0" style="font-size:0.92rem;">
+            An ensemble bagging method combining 200 decision trees trained on bootstrapped subsets of
+            data and random feature splits. Resistant to overfitting, requires no feature scaling, and
+            provides interpretable feature-importance rankings.
+          </p>
+        </div>
+        <div class="card">
+          <h3>2. Decision Tree Classifier</h3>
+          <p class="mb-0" style="font-size:0.92rem;">
+            A single hierarchical tree that recursively splits samples based on impurity reduction (Gini).
+            Fast and easy to visualize, serving as a strong baseline that also demonstrates why ensembles
+            like Random Forest typically generalize better.
+          </p>
+        </div>
+        <div class="card">
+          <h3>3. K-Nearest Neighbors (KNN)</h3>
+          <p class="mb-0" style="font-size:0.92rem;">
+            A distance-based instance learner wrapped inside a <code>StandardScaler</code> pipeline.
+            Classifies new soil profiles by distance-weighted voting among the 5 closest historical records.
+          </p>
+        </div>
+        <div class="card">
+          <h3>4. Support Vector Machine (SVM)</h3>
+          <p class="mb-0" style="font-size:0.92rem;">
+            Uses an RBF kernel with <code>StandardScaler</code> preprocessing to learn smooth non-linear
+            decision boundaries in 7-dimensional soil-climate space, outputting probability estimates via
+            Platt scaling (<code>probability=True</code>).
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Methodology Pipeline -->
+    <div class="mt-4">
+      <div class="section-header">
+        <span class="eyebrow eyebrow-earth">End-to-End Methodology</span>
+        <h2 class="section-title">Data &amp; Training Workflow</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card"><strong>Step 1 — Data Loading &amp; Audit</strong><p class="mb-0 mt-1" style="font-size:0.89rem;">Load <code>Crop_recommendation.csv</code>, check for nulls, normalize labels, and enforce numeric feature types.</p></div>
+        <div class="card"><strong>Step 2 — Stratified Splitting</strong><p class="mb-0 mt-1" style="font-size:0.89rem;">Split 80% training / 20% testing with <code>stratify=y</code> so all 22 crops keep identical class proportions.</p></div>
+        <div class="card"><strong>Step 3 — Cross-Validation</strong><p class="mb-0 mt-1" style="font-size:0.89rem;">Run 5-fold stratified CV on the training split to measure generalization stability before test evaluation.</p></div>
+        <div class="card"><strong>Step 4 — Model Selection</strong><p class="mb-0 mt-1" style="font-size:0.89rem;">Compute Accuracy, Precision, Recall, F1-score, and Confusion Matrix. Automatically select the highest-scoring model.</p></div>
+        <div class="card"><strong>Step 5 — Joblib Persistence</strong><p class="mb-0 mt-1" style="font-size:0.89rem;">Serialize the winning model plus feature metadata and empirical crop ranges to <code>best_crop_model.pkl</code>.</p></div>
+        <div class="card"><strong>Step 6 — Web Integration</strong><p class="mb-0 mt-1" style="font-size:0.89rem;">Flask loads the model once, validates user inputs, logs predictions to SQLite, and returns agronomic guidance.</p></div>
+      </div>
+    </div>
+
+    <!-- Viva Q&A Accordion -->
+    <div class="mt-4">
+      <div class="section-header">
+        <span class="eyebrow">Viva Preparation</span>
+        <h2 class="section-title">Frequently Asked Academic Viva Questions</h2>
+      </div>
+
+      <div class="accordion">
+        <div class="accordion-item">
+          <button class="accordion-trigger" type="button">
+            <span>Why do we save the model using Joblib instead of training on each request?</span>
+            <span class="accordion-icon">+</span>
+          </button>
+          <div class="accordion-panel">
+            <p class="mb-0" style="font-size:0.92rem;">
+              Training four models with 5-fold cross-validation takes seconds to minutes and wastes CPU on every
+              user visit. Serializing the trained pipeline with Joblib lets Flask load the model once in memory
+              and serve consistent predictions in a few milliseconds.
+            </p>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <button class="accordion-trigger" type="button">
+            <span>Why did you wrap KNN and SVM in a Pipeline with StandardScaler?</span>
+            <span class="accordion-icon">+</span>
+          </button>
+          <div class="accordion-panel">
+            <p class="mb-0" style="font-size:0.92rem;">
+              Features like Rainfall (20–300 mm) have much larger numerical scales than Soil pH (3.5–9.9).
+              Distance- and margin-based algorithms (KNN, SVM) are sensitive to scale. Putting
+              <code>StandardScaler</code> inside a <code>Pipeline</code> ensures the scaler is fit only on
+              each training fold — preventing data leakage during cross-validation and automatically scaling
+              future web inputs identically.
+            </p>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <button class="accordion-trigger" type="button">
+            <span>What does the prediction confidence percentage actually mean?</span>
+            <span class="accordion-icon">+</span>
+          </button>
+          <div class="accordion-panel">
+            <p class="mb-0" style="font-size:0.92rem;">
+              It represents the classifier's estimated posterior probability (for example, the fraction of
+              Random Forest trees voting for that crop) given the training dataset. It does not guarantee
+              real-world crop yield because pests, soil texture, seed variety, and unexpected weather events
+              are not modeled.
+            </p>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <button class="accordion-trigger" type="button">
+            <span>How can the system support additional crops like wheat or sugarcane?</span>
+            <span class="accordion-icon">+</span>
+          </button>
+          <div class="accordion-panel">
+            <p class="mb-0" style="font-size:0.92rem;">
+              Add verified, labeled soil and weather rows for those crops into <code>dataset/Crop_recommendation.csv</code>,
+              add matching agronomic metadata entries in <code>utils/prediction.py</code>, and re-run
+              <code>python train_model.py</code>. The model bundle, metrics JSON, charts, and Crop Guide page
+              will update automatically.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

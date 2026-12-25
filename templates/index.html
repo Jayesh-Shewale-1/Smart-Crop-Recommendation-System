@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}Home — Smart Crop Recommendation System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+  <img
+    src="{{ url_for('static', filename='images/hero-farm.jpg') }}"
+    alt="Lush green terraced farmland at sunrise"
+    class="hero-bg"
+  />
+  <div class="hero-overlay"></div>
+  <div class="container hero-content">
+    <div>
+      <span class="hero-badge">🌾 100% Software-Based AI &amp; ML Precision Agriculture</span>
+      <h1>Smart Crop Recommendation System</h1>
+      <p class="lead">
+        Make informed, data-driven planting decisions using soil nutrients (N, P, K, pH)
+        and local weather conditions (Temperature, Humidity, Rainfall). Powered by four
+        benchmarked Scikit-learn classifiers — with no Arduino, IoT sensors, or external hardware required.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('recommend') }}" class="btn btn-light">Start Prediction →</a>
+        <a href="{{ url_for('performance') }}" class="btn btn-ghost-light">Compare ML Models</a>
+      </div>
+    </div>
+
+    <aside class="hero-stats-card" aria-label="Live System Snapshot">
+      <h3>Live System Snapshot</h3>
+      <div class="hero-stat-grid">
+        <div class="hero-stat-item">
+          <div class="hero-stat-value">
+            {% if metrics %}{{ "%.1f"|format(metrics.best_model.accuracy_pct) }}%{% else %}—{% endif %}
+          </div>
+          <div class="hero-stat-label">Best Test Accuracy</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-value">{{ total_crops or supported_crop_count }}</div>
+          <div class="hero-stat-label">Supported Crops</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-value">4</div>
+          <div class="hero-stat-label">ML Classifiers Compared</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-value">{{ db_stats.total_predictions }}</div>
+          <div class="hero-stat-label">Predictions Logged</div>
+        </div>
+      </div>
+      {% if metrics %}
+        <p style="font-size:0.8rem;color:rgba(235,248,240,0.84);margin:1rem 0 0;">
+          Active model: <strong>{{ metrics.best_model.name }}</strong> trained on
+          {{ metrics.total_samples }} labeled records (80/20 stratified split).
+        </p>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+
+<!-- Key Features -->
+<section class="section">
+  <div class="container">
+    <div class="section-header center">
+      <span class="eyebrow">Features &amp; Benefits</span>
+      <h2 class="section-title">Intelligent Farming Decisions, Simply Software</h2>
+      <p class="section-subtitle">
+        Designed for students, researchers, and growers seeking transparent, reproducible
+        crop recommendations built on real machine learning evaluation.
+      </p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card card-hover">
+        <div class="icon-box">🧠</div>
+        <h3>Multi-Model Benchmarking</h3>
+        <p class="mb-0">
+          Compares Random Forest, Decision Tree, K-Nearest Neighbors, and Support Vector Machine
+          using accuracy, precision, recall, F1-score, and 5-fold cross-validation.
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="icon-box icon-box-earth">⚡</div>
+        <h3>Instant Pre-Trained Inference</h3>
+        <p class="mb-0">
+          The winning model is persisted with Joblib and cached in memory at startup —
+          predictions execute in milliseconds without retraining on every request.
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="icon-box">🛡️</div>
+        <h3>Honest Confidence Scores</h3>
+        <p class="mb-0">
+          Displays class probability estimates clearly framed as model confidence (not a
+          guaranteed crop yield), along with top-3 alternatives and out-of-range warnings.
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="icon-box icon-box-earth">🗄️</div>
+        <h3>SQLite Prediction History</h3>
+        <p class="mb-0">
+          Every recommendation is saved automatically with all seven soil and weather inputs,
+          predicted crop, confidence, model name, and timestamp.
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="icon-box">📚</div>
+        <h3>Verified Crop Guide</h3>
+        <p class="mb-0">
+          Explores all {{ total_crops or supported_crop_count }} dataset-supported crops with
+          real empirical min/max soil nutrient and rainfall profiles derived from training data.
+        </p>
+      </div>
+
+      <div class="card card-hover">
+        <div class="icon-box icon-box-earth">💻</div>
+        <h3>Zero Hardware Needed</h3>
+        <p class="mb-0">
+          Runs completely in Python and a modern web browser. Enter soil-test report values
+          manually or load built-in demo presets during academic viva presentations.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Visual Story Split -->
+<section class="section section-alt">
+  <div class="container split-grid">
+    <div class="feature-photo">
+      <img
+        src="{{ url_for('static', filename='images/soil-seedlings.jpg') }}"
+        alt="Healthy green seedlings growing in fertile dark soil"
+      />
+    </div>
+
+    <div>
+      <span class="eyebrow eyebrow-earth">Why This Matters</span>
+      <h2 class="section-title">Matching Every Field to the Right Crop</h2>
+      <p>
+        Selecting a poorly matched crop wastes seeds, irrigation water, and fertilizer while
+        increasing the risk of reduced yield. By analyzing soil chemistry alongside climate
+        indicators, Machine Learning provides a fast, consistent second opinion before sowing.
+      </p>
+      <ul class="check-list">
+        <li><span class="check-dot">✓</span>Evaluates Nitrogen (N), Phosphorus (P), and Potassium (K) nutrient balance</li>
+        <li><span class="check-dot">✓</span>Accounts for Temperature, Relative Humidity, Soil pH, and Rainfall</li>
+        <li><span class="check-dot">✓</span>Uses StandardScaler pipelines for KNN and SVM to prevent data leakage</li>
+        <li><span class="check-dot">✓</span>Generates publication-ready Matplotlib &amp; Seaborn visual diagnostics</li>
+      </ul>
+      <div class="mt-3">
+        <a href="{{ url_for('about') }}" class="btn btn-secondary">Read Methodology &amp; Viva Guide</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="section">
+  <div class="container">
+    <div class="section-header center">
+      <span class="eyebrow">How It Works</span>
+      <h2 class="section-title">Four Simple Steps from Soil Data to Recommendation</h2>
+    </div>
+
+    <div class="grid-4">
+      <div class="card card-hover step-card">
+        <span class="step-num">1</span>
+        <h3>Enter Parameters</h3>
+        <p class="mb-0">Provide N, P, K, temperature, humidity, soil pH, and rainfall from a soil report or sample preset.</p>
+      </div>
+      <div class="card card-hover step-card">
+        <span class="step-num">2</span>
+        <h3>Validate Input</h3>
+        <p class="mb-0">Dual client-side and server-side validation catches missing, non-numeric, or impossible values.</p>
+      </div>
+      <div class="card card-hover step-card">
+        <span class="step-num">3</span>
+        <h3>ML Classification</h3>
+        <p class="mb-0">The cached best-performing Scikit-learn model predicts the most suitable crop and probability scores.</p>
+      </div>
+      <div class="card card-hover step-card">
+        <span class="step-num">4</span>
+        <h3>Insights &amp; Logging</h3>
+        <p class="mb-0">Review farming considerations, compare top-3 candidates, and track past predictions in SQLite.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Supported Crops Preview -->
+{% if featured_crops %}
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;max-width:none;">
+      <div style="max-width:620px;">
+        <span class="eyebrow">Dataset Coverage</span>
+        <h2 class="section-title mb-1">Supported Crops Preview</h2>
+        <p class="section-subtitle mb-0">
+          Recommendations are strictly limited to crops present in the training dataset
+          (<code>Crop_recommendation.csv</code>) — {{ total_crops }} supported varieties in total.
+        </p>
+      </div>
+      <a href="{{ url_for('crops') }}" class="btn btn-secondary">Explore All {{ total_crops }} Crops →</a>
+    </div>
+
+    <div class="grid-4">
+      {% for crop in featured_crops %}
+      <div class="card card-hover">
+        <div class="crop-card-head">
+          <div class="crop-avatar" aria-hidden="true">{{ crop.emoji }}</div>
+          <div>
+            <h3 class="mb-0" style="font-size:1.08rem;">{{ crop.display_name }}</h3>
+            <span class="badge badge-green">{{ crop.category }}</span>
+          </div>
+        </div>
+        <p style="font-size:0.87rem;margin-bottom:0.65rem;">{{ crop.season }}</p>
+        {% if crop.ranges %}
+          <p style="font-size:0.8rem;color:var(--ink-500);margin:0;">
+            Avg Temp: <strong>{{ crop.ranges.temperature.mean }}°C</strong> &bull;
+            Avg Rain: <strong>{{ crop.ranges.rainfall.mean }} mm</strong>
+          </p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Bottom CTA -->
+<section class="section">
+  <div class="container">
+    <div class="cta-band">
+      <div>
+        <h2>Ready to Analyze Your Soil Profile?</h2>
+        <p>
+          Try the interactive recommendation form with real soil values or one-click demo presets,
+          and inspect how all four ML models performed on the test dataset.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <a href="{{ url_for('recommend') }}" class="btn btn-light">Start Prediction →</a>
+        <a href="{{ url_for('performance') }}" class="btn btn-ghost-light">View Charts &amp; Metrics</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

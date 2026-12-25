@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% block title %}Crop Recommendation — Smart Crop Recommendation System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="eyebrow">ML Prediction Engine</span>
+    <h1>Crop Recommendation Studio</h1>
+    <p>
+      Enter seven soil nutrient and climate values to receive a recommendation from our
+      pre-trained {{ best_model_summary.name if best_model_summary else 'Machine Learning' }}
+      model. All predictions are automatically logged in SQLite.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="recommend-layout">
+      <!-- Input Form Card -->
+      <div class="card">
+        <h2 style="font-size:1.4rem;">Soil &amp; Environmental Inputs</h2>
+        <p class="section-subtitle" style="font-size:0.92rem;margin-bottom:1rem;">
+          Fill in values from your soil test report and local climate average, or click a quick demo preset below.
+        </p>
+
+        <div class="preset-row" aria-label="Quick demo input presets">
+          <span class="preset-label">Demo Presets:</span>
+          {% for preset in demo_presets %}
+            <button
+              type="button"
+              class="preset-chip"
+              data-values='{{ preset["values"] | tojson }}'
+            >
+              {{ preset.label }}
+            </button>
+          {% endfor %}
+        </div>
+
+        <form id="recommendForm" method="POST" action="{{ url_for('recommend') }}" novalidate>
+          <div class="form-grid">
+            {% for col in feature_columns %}
+              {% set rule = validation_rules[col] %}
+              {% set val = form_values.get(col, '') %}
+              {% set err = field_errors.get(col, '') %}
+              <div class="form-group {% if col == 'rainfall' %}full{% endif %}">
+                <label class="form-label" for="input-{{ col }}">
+                  <span>{{ rule.label }}</span>
+                  <span class="form-unit">{{ rule.unit }}</span>
+                </label>
+                <input
+                  id="input-{{ col }}"
+                  name="{{ col }}"
+                  type="number"
+                  step="{{ rule.step }}"
+                  min="{{ rule.min }}"
+                  max="{{ rule.max }}"
+                  value="{{ val }}"
+                  placeholder="{{ rule.placeholder }}"
+                  class="form-control {% if err %}is-invalid{% endif %}"
+                  required
+                />
+                <span class="form-hint">{{ rule.hint }}</span>
+                <span class="form-error" id="err-{{ col }}">{{ err }}</span>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="form-actions">
+            <button id="predictBtn" type="submit" class="btn btn-primary" {% if model_missing %}disabled{% endif %}>
+              Predict Crop →
+            </button>
+            <button id="resetFormBtn" type="button" class="btn btn-secondary">
+              Reset Form
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Result Card -->
+      <div>
+        {% if result %}
+          <div class="card result-card">
+            <div class="result-hero">
+              <div class="result-emoji" aria-hidden="true">{{ result.crop_details.emoji }}</div>
+              <div>
+                <span class="badge badge-green mb-1">Recommended Crop</span>
+                <h2 class="result-crop-name">{{ result.display_name }}</h2>
+                <span style="font-size:0.84rem;color:var(--ink-500);">
+                  {{ result.crop_details.category }} &bull; {{ result.crop_details.season }}
+                </span>
+              </div>
+            </div>
+
+            <div class="confidence-box">
+              <div class="confidence-head">
+                <span style="font-size:0.86rem;font-weight:700;color:var(--green-950);">
+                  Model Confidence Score
+                </span>
+                <strong style="font-size:1.25rem;color:var(--green-800);">
+                  {{ "%.2f"|format(result.confidence_pct) }}%
+                </strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" data-width="{{ result.confidence_pct }}%"></div>
+              </div>
+              <p class="confidence-disclaimer">
+                <strong>Important Note:</strong> This percentage reflects the
+                <strong>{{ result.model_name }}</strong> classifier's probability estimate based on
+                training patterns — it is <em>not</em> a guarantee of crop yield or agricultural success.
+                Local pests, irrigation, soil texture, and weather shifts also affect outcomes.
+              </p>
+            </div>
+
+            {% if result.range_warnings %}
+              <div class="alert alert-warning" style="font-size:0.84rem;">
+                <div>
+                  <strong>Out-of-Range Notice:</strong>
+                  <ul style="margin:0.35rem 0 0;padding-left:1.1rem;">
+                    {% for warn in result.range_warnings %}
+                      <li>{{ warn }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              </div>
+            {% endif %}
+
+            {% if result.top_alternatives|length > 1 %}
+              <h3 style="font-size:0.95rem;margin-bottom:0.65rem;">Top 3 Model Candidates</h3>
+              <div class="alt-list">
+                {% for alt in result.top_alternatives %}
+                  <div class="alt-item">
+                    <span style="font-weight:600;color:var(--ink-900);">{{ alt.emoji }} {{ alt.display_name }}</span>
+                    <div class="progress-track" style="height:8px;">
+                      <div
+                        class="progress-fill {% if not loop.first %}secondary{% endif %}"
+                        data-width="{{ alt.confidence_pct }}%"
+                      ></div>
+                    </div>
+                    <span style="text-align:right;font-weight:700;font-size:0.82rem;color:var(--ink-700);">
+                      {{ "%.1f"|format(alt.confidence_pct) }}%
+                    </span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <h3 style="font-size:0.95rem;margin-bottom:0.35rem;">Input Profile Analyzed</h3>
+            <div class="param-pills">
+              <div class="param-pill"><span>N</span><strong>{{ result.inputs.N }}</strong></div>
+              <div class="param-pill"><span>P</span><strong>{{ result.inputs.P }}</strong></div>
+              <div class="param-pill"><span>K</span><strong>{{ result.inputs.K }}</strong></div>
+              <div class="param-pill"><span>Temp</span><strong>{{ result.inputs.temperature }}°C</strong></div>
+              <div class="param-pill"><span>Humidity</span><strong>{{ result.inputs.humidity }}%</strong></div>
+              <div class="param-pill"><span>pH</span><strong>{{ result.inputs.ph }}</strong></div>
+              <div class="param-pill"><span>Rainfall</span><strong>{{ result.inputs.rainfall }} mm</strong></div>
+            </div>
+
+            <h3 style="font-size:0.95rem;">About {{ result.display_name }}</h3>
+            <p style="font-size:0.9rem;margin-bottom:0.75rem;">{{ result.crop_details.description }}</p>
+
+            <div class="grid-2" style="gap:0.7rem;margin-bottom:1rem;">
+              <div style="background:var(--surface-muted);padding:0.65rem 0.8rem;border-radius:10px;border:1px solid var(--border);font-size:0.83rem;">
+                <span style="color:var(--ink-500);display:block;font-weight:600;">Water Need</span>
+                <strong>{{ result.crop_details.water_need }}</strong>
+              </div>
+              <div style="background:var(--surface-muted);padding:0.65rem 0.8rem;border-radius:10px;border:1px solid var(--border);font-size:0.83rem;">
+                <span style="color:var(--ink-500);display:block;font-weight:600;">Growth Cycle</span>
+                <strong>{{ result.crop_details.growth_duration }}</strong>
+              </div>
+            </div>
+
+            <h3 style="font-size:0.95rem;">Farming Considerations</h3>
+            <ul class="check-list" style="margin-top:0.4rem;">
+              {% for tip in result.crop_details.considerations %}
+                <li style="font-size:0.87rem;">
+                  <span class="check-dot">•</span>
+                  <span>{{ tip }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% else %}
+          <div class="card empty-result">
+            <div class="icon" aria-hidden="true">🌱</div>
+            <h3>Awaiting Soil &amp; Climate Profile</h3>
+            <p style="max-width:360px;margin:0 auto 1.25rem;font-size:0.92rem;">
+              Enter all seven parameters on the left and click <strong>Predict Crop</strong> to see
+              the recommended crop, model confidence breakdown, and agronomic guidance.
+            </p>
+            <div class="badge badge-earth">
+              Tip: Try a demo preset above for an instant walkthrough
+            </div>
+          </div>
+
+          <div class="card mt-3">
+            <h3 style="font-size:1rem;">Quick Parameter Guide</h3>
+            <ul class="check-list" style="margin-top:0.5rem;">
+              <li style="font-size:0.87rem;"><span class="check-dot">N</span><span><strong>Nitrogen:</strong> Supports leafy growth and chlorophyll synthesis.</span></li>
+              <li style="font-size:0.87rem;"><span class="check-dot">P</span><span><strong>Phosphorus:</strong> Aids strong root development and flowering.</span></li>
+              <li style="font-size:0.87rem;"><span class="check-dot">K</span><span><strong>Potassium:</strong> Boosts fruit quality, stalk strength, and drought resilience.</span></li>
+              <li style="font-size:0.87rem;"><span class="check-dot">pH</span><span><strong>Soil pH:</strong> Controls nutrient availability (slightly acidic to neutral 6–7 suits many crops).</span></li>
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Prediction History Table (SQLite) -->
+    <div id="prediction-history" class="mt-4" style="padding-top:1.5rem;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.1rem;">
+        <div>
+          <span class="eyebrow eyebrow-earth mb-1">SQLite Database Log</span>
+          <h2 class="mb-0" style="font-size:1.45rem;">Recent Prediction History</h2>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">
+          <span class="badge badge-green">Total Logged: {{ db_stats.total_predictions }}</span>
+          {% if db_stats.most_recommended %}
+            <span class="badge badge-earth">Top Crop: {{ db_stats.most_recommended }}</span>
+          {% endif %}
+          {% if history %}
+            <form method="POST" action="{{ url_for('clear_history') }}" onsubmit="return confirm('Clear all prediction history records?');">
+              <button type="submit" class="btn btn-danger-outline">Clear History</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if history %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>N / P / K</th>
+                <th>Temp (°C)</th>
+                <th>Humidity (%)</th>
+                <th>pH</th>
+                <th>Rainfall (mm)</th>
+                <th>Recommended Crop</th>
+                <th>Confidence</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in history %}
+                <tr>
+                  <td style="white-space:nowrap;font-size:0.83rem;color:var(--ink-500);">{{ row.created_at }}</td>
+                  <td>{{ "%.0f"|format(row.nitrogen) }} / {{ "%.0f"|format(row.phosphorus) }} / {{ "%.0f"|format(row.potassium) }}</td>
+                  <td>{{ "%.1f"|format(row.temperature) }}</td>
+                  <td>{{ "%.1f"|format(row.humidity) }}</td>
+                  <td>{{ "%.2f"|format(row.ph) }}</td>
+                  <td>{{ "%.1f"|format(row.rainfall) }}</td>
+                  <td><strong style="color:var(--green-900);">{{ row.recommended_crop }}</strong></td>
+                  <td><span class="badge badge-green">{{ "%.1f"|format(row.confidence) }}%</span></td>
+                  <td>
+                    <form method="POST" action="{{ url_for('remove_history_item', prediction_id=row.id) }}">
+                      <button type="submit" class="btn btn-danger-outline" style="padding:0.25rem 0.6rem;font-size:0.78rem;">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="card text-center" style="padding:2rem;">
+          <p class="mb-0" style="color:var(--ink-500);">
+            No predictions have been logged yet. Submit the form above to record your first recommendation in SQLite.
+          </p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
